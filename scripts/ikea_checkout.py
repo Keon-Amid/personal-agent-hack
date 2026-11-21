@@ -62,6 +62,7 @@ def main() -> int:
     ap.add_argument("plan_id")
     ap.add_argument("--server", default="http://localhost:8000")
     ap.add_argument("--close", action="store_true", help="close the browser at the end (default: leave it open)")
+    ap.add_argument("--until-closed", action="store_true", help="keep Chrome open until its window is closed")
     a = ap.parse_args()
 
     code, plan = _http("GET", f"{a.server}/api/plan/{a.plan_id}")
@@ -94,6 +95,13 @@ def main() -> int:
         print(f"bag check: HTTP {code} verdict={verdict} bag_total={((out.get('cart') or {}).get('bag') or {}).get('bag_total_usd')}"
               + ("" if code == 200 else f" {out}"))
         if a.close:
+            ctx.close()
+        elif a.until_closed or not sys.stdin.isatty():  # started by the app's button: wait for the window
+            print("Your IKEA bag is open in the Chrome window: check out and pay there. Close the window when done.")
+            try:
+                page.wait_for_event("close", timeout=0)
+            except Exception:  # noqa: BLE001 - the window or browser was closed
+                pass
             ctx.close()
         else:
             print("Your IKEA bag is open in the Chrome window: check out and pay there. Press Enter here to close it.")

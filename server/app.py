@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import sys
 import threading
 import time
 import urllib.error
@@ -512,3 +513,25 @@ def health() -> dict:
         "senso_key": bool(os.environ.get("SENSO_API_KEY")),
         "runs": {"running": _running(), "max": MAX_RUNNING},
     }
+
+_CHECKOUTS: dict[str, "subprocess.Popen"] = {}
+
+
+@app.post("/api/plan/{pid}/checkout")
+def checkout(pid: str) -> dict:
+    """Start scripts/ikea_checkout.py for an approved plan: a visible Chrome window fills the real IKEA bag, then
+    POST /bag records the check (the cart polls for cart.bag). Nothing is bought. One checkout at a time."""
+    import subprocess
+    plan = _require_finished(pid, "checkout")
+    if not ((plan.get("cart") or {}).get("approval") or {}).get("approved"):
+        raise HTTPException(409, "approve the cart first")
+    running = [k for k, p in _CHECKOUTS.items() if p.poll() is None]
+    if running:
+        raise HTTPException(429, f"an IKEA bag is already being filled (plan {running[0]})")
+    log = REPO / ".cache" / f"checkout-{pid}.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    py = REPO / ".venv" / "bin" / "python"
+    _CHECKOUTS[pid] = subprocess.Popen(
+        [str(py if py.exists() else sys.executable), str(REPO / "scripts" / "ikea_checkout.py"), pid, "--until-closed"],
+        cwd=str(REPO), stdin=subprocess.DEVNULL, stdout=log.open("w"), stderr=subprocess.STDOUT)
+    return {"plan_id": pid, "started": True, "log": str(log.relative_to(REPO))}

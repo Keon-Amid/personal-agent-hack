@@ -1,3 +1,4 @@
+import * as React from 'react'
 import { useState } from 'react'
 import { ArrowUpRight, Check, Download, ShieldCheck, X } from 'lucide-react'
 import { motion } from 'motion/react'
@@ -169,6 +170,7 @@ export default function CartSheet() {
             Approving records your OK in the audit trail. No order is placed: you pay on IKEA.com.
           </p>
         )}
+        {approval && !plan.cart.bag && <FillBagButton planId={plan.plan_id} />}
         {plan.cart.bag && (
           <div
             className={cn(
@@ -233,5 +235,43 @@ export default function CartSheet() {
         </button>
       </div>
     </motion.aside>
+  )
+}
+
+/** Starts scripts/ikea_checkout.py on the server: a Chrome window fills the real IKEA bag, then the bag check lands
+ *  on the plan (cart.bag). Polls the plan and reloads when the check is in. Nothing is bought. */
+function FillBagButton({ planId }: { planId: string }) {
+  const [state, setState] = React.useState<'idle' | 'filling' | 'error'>('idle')
+  const [msg, setMsg] = React.useState('')
+  const start = async () => {
+    setState('filling')
+    setMsg('A Chrome window is filling your IKEA bag…')
+    try {
+      const res = await fetch(`/api/plan/${planId}/checkout`, { method: 'POST' })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(typeof body.detail === 'string' ? body.detail : `HTTP ${res.status}`)
+      }
+      for (let i = 0; i < 120; i++) {
+        await new Promise((r) => setTimeout(r, 2000))
+        const p = await fetch(`/api/plan/${planId}`).then((r) => r.json()).catch(() => null)
+        if (p?.cart?.bag) {
+          window.location.reload()
+          return
+        }
+      }
+      throw new Error('no bag check after 4 minutes')
+    } catch (e) {
+      setState('error')
+      setMsg(`Couldn't fill the IKEA bag: ${(e as Error).message}`)
+    }
+  }
+  return (
+    <div className="mt-2">
+      <button type="button" onClick={start} disabled={state === 'filling'} className="btn btn-primary w-full">
+        {state === 'filling' ? 'Filling your IKEA bag…' : 'Fill my IKEA bag'}
+      </button>
+      {msg && <p className={state === 'error' ? 'mt-1 text-xs text-nofit' : 'mt-1 text-xs text-fg-2'}>{msg}</p>}
+    </div>
   )
 }
