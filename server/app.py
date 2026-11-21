@@ -184,6 +184,18 @@ def _run_status(pid: str, plan: dict | None) -> dict:
     return {**(_status_from_audit(plan) if plan else {"status": "unknown", "error": None}), "persona": None}
 
 
+def _require_not_running(pid: str, action: str) -> dict:
+    """404 if unknown; 409 only while the agent is still working. For cart/bag actions on an approved plan, where a
+    server restart marking an old run 'interrupted' must not block the person."""
+    try:
+        plan = tools.get_plan(pid)
+    except (KeyError, ValueError):
+        raise HTTPException(404, f"no plan {pid}") from None
+    if _run_status(pid, plan)["status"] == "running":
+        raise HTTPException(409, f"the agent is still working on this plan; {action} when it finishes")
+    return plan
+
+
 def _require_finished(pid: str, action: str) -> dict:
     """404 if the plan is unknown; 409 unless its run is done or error. Returns the plan."""
     try:
@@ -455,7 +467,7 @@ def check_bag(pid: str, req: BagRequest) -> dict:
     to the cart's total, and within the plan's whole-room budget if it has one. The result is stored on
     cart.bag and written to the audit trail. Nothing is bought.
     """
-    _require_finished(pid, "check the bag")
+    _require_not_running(pid, "check the bag")
     catalog = _products()
     bag = req.model_dump()
     out: dict = {}
@@ -522,7 +534,7 @@ def checkout(pid: str) -> dict:
     """Start scripts/ikea_checkout.py for an approved plan: a visible Chrome window fills the real IKEA bag, then
     POST /bag records the check (the cart polls for cart.bag). Nothing is bought. One checkout at a time."""
     import subprocess
-    plan = _require_finished(pid, "checkout")
+    plan = _require_not_running(pid, "fill the bag")  # approval is the gate, not how the agent run ended
     if not ((plan.get("cart") or {}).get("approval") or {}).get("approved"):
         raise HTTPException(409, "approve the cart first")
     running = [k for k, p in _CHECKOUTS.items() if p.poll() is None]

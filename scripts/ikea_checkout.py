@@ -5,7 +5,8 @@
 
 Anyone on the team can run this; it does what the browser agent did by hand:
 1. reads the plan's cart from the server (GET /api/plan/{id}),
-2. opens a visible Chrome window (its own profile in .cache/ikea-browser, so the bag survives between runs),
+2. opens a visible Chrome window (its own profile per plan in .cache/ikea-browser/<plan_id>: each plan starts
+   from an empty bag, and re-runs of the same plan keep its bag),
 3. adds only what is missing (agent.bag_reconcile.add_plan) with scripts/ikea_bag.js addToBag(),
 4. reads the bag back (readBag()) and posts it to POST /api/plan/{id}/bag, which checks items and money and
    writes the result to the audit trail (the app's cart shows "Your IKEA bag matches this cart"),
@@ -75,8 +76,11 @@ def main() -> int:
 
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
-        PROFILE.mkdir(parents=True, exist_ok=True)
-        ctx = pw.chromium.launch_persistent_context(str(PROFILE), channel="chrome", headless=False,
+        # one Chrome profile per plan: each plan starts from an empty IKEA bag, so another plan's items can't make
+        # the bag check fail ("unexpected"); re-running the same plan reuses its bag and only adds what's missing
+        profile = PROFILE / a.plan_id
+        profile.mkdir(parents=True, exist_ok=True)
+        ctx = pw.chromium.launch_persistent_context(str(profile), channel="chrome", headless=False,
                                                     viewport={"width": 1280, "height": 860})
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         page.goto(BAG_URL, wait_until="domcontentloaded")
