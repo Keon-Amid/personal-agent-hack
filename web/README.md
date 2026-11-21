@@ -8,7 +8,7 @@ cd web && npm install && npm run dev      # http://localhost:5173
 
 ## What you can do
 
-1. **Start**: drop a `.glb` room scan (Polycam on an iPhone Pro), or open one of today's rooms.
+1. **Start**: drop a `.glb` room scan (Polycam on an iPhone Pro), or open one of the sample rooms.
 2. **Describe the room you want** in the bar at the bottom and press Enter. The agent's steps stream into the
    **audit trail** on the left while each piece lands in the 3D room.
 3. **Click a piece** (in the room or the trail): fit checks with their maths, Senso's claims with the quoted source,

@@ -1,8 +1,11 @@
 # A real IKEA bag, filled by the browser and checked
 
-Tested live on ikea.com/us/en, 2026-11-20 (brendan). Today `POST /api/plan/{id}/approve` returns a
-shopping list (`mocked_checkout: true`). This is the tested path to a **real IKEA bag** instead: the
-agent fills it, reads it back, and checks it before the person checks out. Nothing is bought.
+Tested live on ikea.com/us/en, 2026-11-20 (brendan). `POST /api/plan/{id}/approve` still returns a
+shopping list (`mocked_checkout: true`): approving records the person's OK and re-checks live prices.
+The **real IKEA bag** is a separate step. The cart's "Fill my IKEA bag" button calls
+`POST /api/plan/{id}/checkout`, which runs `scripts/ikea_checkout.py`: a visible Chrome window fills the
+bag, reads it back, and the result is checked against the cart (`POST /api/plan/{id}/bag`) before the
+person checks out. Nothing is bought.
 
 ## What was tried
 
