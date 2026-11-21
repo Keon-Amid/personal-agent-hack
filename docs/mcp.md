@@ -12,7 +12,7 @@ decides the order and writes the explanations.
 Plans live in `~/.cache/room-furnisher/plans` (override with `ROOM_FURNISHER_PLANS_DIR`). FastAPI and the MCP
 server share that folder, so a plan created from Claude shows up on the web page.
 
-Below, `REPO` is the repo's absolute path, e.g. `/Users/brendankeane/Documents/GitHub/personal-agent-hack`. Use
+Below, `REPO` is the repo's absolute path, e.g. `/path/to/personal-agent-hack`. Use
 the shared venv: `$REPO/.venv/bin/python` (it has `mcp`, which is listed in `agent/requirements.txt`).
 
 ## Claude Code (stdio, nothing to deploy)
@@ -51,10 +51,10 @@ this entry, using absolute paths, then restart Claude Desktop:
 {
   "mcpServers": {
     "room_furnisher": {
-      "command": "/Users/brendankeane/Documents/GitHub/personal-agent-hack/.venv/bin/python",
+      "command": "/path/to/personal-agent-hack/.venv/bin/python",
       "args": ["-m", "agent.mcp_server"],
       "env": {
-        "PYTHONPATH": "/Users/brendankeane/Documents/GitHub/personal-agent-hack",
+        "PYTHONPATH": "/path/to/personal-agent-hack",
         "PUBLIC_BASE_URL": "http://localhost:5173"
       }
     }
