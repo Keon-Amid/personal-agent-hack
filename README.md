@@ -97,6 +97,7 @@ cp .env.example .env     # optional: add keys for live runs
 With no keys, the app replays the recorded runs in `contracts/` (the pill says "Replay of a real run"). For live agent runs, install and log in to [Claude Code](https://claude.com/claude-code) and put `SENSO_API_KEY` and `SIE_API_KEY` in `.env`; `ARCEE_API_KEY` and `ARCEE_WHY_MODEL` are optional. `./scripts/check-setup.sh` tells you what is missing without printing any key.
 
 ```bash
+.venv/bin/pip install pytest                   # once; the tests use it
 .venv/bin/python -m pytest -q                  # 162 tests (a few live ones skip without keys)
 .venv/bin/python scripts/eval_guardrails.py    # the 6 guardrail scenarios, live
 .venv/bin/python scripts/ikea_checkout.py <plan_id>   # fill a real IKEA bag from an approved cart
