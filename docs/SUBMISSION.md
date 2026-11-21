@@ -78,7 +78,7 @@ Plus the live run in the app (88 in wall, $1,000 budget): GULLVALLA and SALTSJÖ
 
 ## Other tools
 Claude (agent reasoning, Claude Code headless + MCP server so anyone's Claude can use the tools), React + Vite + React
-Three Fiber, FastAPI, Polycam (RoomPlan scan), Hyper3D Rodin (3D models from IKEA photos, 25 models), Blender (renders).
+Three Fiber, FastAPI, Polycam (RoomPlan scan), Hyper3D Rodin (3D models from IKEA photos, 26 models), Blender (renders).
 
 ## Honest limits (say these out loud)
 - Nothing is bought: we fill a real IKEA bag and stop at IKEA's bag page; payment is the person's step.
